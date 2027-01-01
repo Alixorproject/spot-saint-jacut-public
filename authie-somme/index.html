@@ -22,7 +22,8 @@
   .depth-key span{width:12px;height:8px;flex-basis:12px}
 }
 
-.water-overlay{filter:blur(.25px);image-rendering:auto;}
+.water-overlay{filter:blur(.55px);image-rendering:auto;}
+html.scrubbing .water-overlay{filter:none}
 
 .tech-bottom{margin-top:16px}
 .tech-bottom .tech-control{display:block}
@@ -187,7 +188,10 @@ const sommeSpill=decodeInt16(rawSommeSpill),sommeElev=decodeInt16(rawSommeElev),
 
 const map=L.map('map',{preferCanvas:true,zoomSnap:.1,zoomDelta:.5});
 const planLayer=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'});
-const satelliteLayer=L.tileLayer('https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2025_3857/default/g/{z}/{y}/{x}.jpg',{maxNativeZoom:14,maxZoom:19,attribution:'Sentinel-2 cloudless 2025 © EOX · modified Copernicus Sentinel data'});
+const satelliteLayer=L.tileLayer(
+  'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+  {maxZoom:19,attribution:'Tiles © Esri'}
+);
 satelliteLayer.addTo(map);
 const BasemapSwitch=L.Control.extend({options:{position:'topright'},onAdd:function(){
  const wrap=L.DomUtil.create('div','basemap-switch leaflet-bar'),
@@ -543,6 +547,13 @@ function refreshMap(){if(!dateEl.value||!timeEl.value)return;const q=parseSelect
  lastSommeLevelDm=Math.round(somLevel*10);
  renderSommeWater(lastSommeLevelDm);
 }catch(e){$('phaseVal').textContent='indisponible';$('nextVal').textContent='Connexion requise pour charger les constantes harmoniques';$('authieLevelVal').textContent='indisponible';$('sommeLevelVal').textContent='indisponible';renderTides([]);drawChart([],0,0,[]);console.error(e)}}
+// Évite le flou sur toute la surface de la carte pendant le geste.
+let finishDrag;
+slider.addEventListener('input',()=>{
+  document.documentElement.classList.add('scrubbing');
+  clearTimeout(finishDrag);
+  finishDrag=setTimeout(()=>document.documentElement.classList.remove('scrubbing'),130);
+});
 timeEl.addEventListener('input',()=>{syncSliderFromTime();update()});dateEl.addEventListener('input',update);mslAuthieEl.addEventListener('input',update);mslSommeEl.addEventListener('input',update);spotEl.addEventListener('change',()=>{const s=spots[Number(spotEl.value||0)];focusSpot(s);renderSpot();updateCalibrationVisibility();update()});slider.addEventListener('input',()=>{syncTimeFromSlider();update()});let playTimer=null;function stopPlayback(){if(playTimer){clearInterval(playTimer);playTimer=null}if(playBtn)playBtn.textContent='▶ Lecture'}function startPlayback(){if(!playBtn)return;stopPlayback();playBtn.textContent='❚❚ Pause';playTimer=setInterval(()=>{let v=Number(slider.value)+5;if(v>1439)v=0;slider.value=v;syncTimeFromSlider();update()},200)}if(playBtn)playBtn.addEventListener('click',()=>playTimer?stopPlayback():startPlayback());if(nowBtn)nowBtn.addEventListener('click',()=>{stopPlayback();setCurrentLocalDateTime();update()});document.addEventListener('visibilitychange',()=>{if(document.hidden)stopPlayback()});
 if(calToggleSomme)calToggleSomme.addEventListener('click',()=>setCalibrationOpen('Somme',calPanelSomme.hasAttribute('hidden')));
 if(calToggleAuthie)calToggleAuthie.addEventListener('click',()=>setCalibrationOpen('Authie',calPanelAuthie.hasAttribute('hidden')));
