@@ -138,7 +138,7 @@ input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:32px
 @media(max-width:700px){input[type=range]::-webkit-slider-thumb{width:26px;height:26px;margin-top:-9px}input[type=range]::-moz-range-thumb{width:26px;height:26px}.metric{padding:8px 9px}.spot-card{padding:9px 10px}.map-timeline-overlay{width:calc(100% - 16px);bottom:6px}.map-overlay-head{grid-template-columns:1fr 1fr;gap:5px}.map-timeline-overlay .inputwrap{padding:3px 6px}.map-timeline-overlay input[type=date],.map-timeline-overlay input[type=time]{font-size:11px}.overlay-now{padding:3px 8px;font-size:11px}.legendbox.depth-legend{bottom:82px;max-width:102px;padding:5px 6px}.depth-title{font-size:9px}.depth-key{font-size:8px}.depth-key span{width:10px;height:7px;flex-basis:10px}}
 
 </style>
-<link rel="stylesheet" href="../map.css?v=2"></head>
+<link rel="stylesheet" href="../map.css?v=3"></head>
 <body><main>
 <div class="metrics">
   <div class="card metric"><span>Phase</span><strong id="phaseVal">—</strong></div>
@@ -161,10 +161,14 @@ input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:32px
     <div class="map-timeline-overlay">
       <div class="map-overlay-head">
         <div class="overlay-field"><div class="inputwrap"><input aria-label="Date" id="date" type="date"></div></div>
-        <div class="overlay-field"><div class="time-inline"><div class="inputwrap"><input aria-label="Heure de Paris" id="time" type="time" step="300"></div><button id="nowBtn" class="overlay-now" type="button">Maintenant</button></div></div>
+        <div class="overlay-field"><div class="time-inline"><div class="inputwrap"><input aria-label="Heure de Paris" id="time" type="time" step="60"></div><button id="nowBtn" class="overlay-now" type="button">Maintenant</button></div></div>
       </div>
       <div id="sliderTime" class="map-time-readout">—</div>
-      <input aria-label="Heure de la simulation" id="timeSlider" type="range" min="0" max="1435" step="5" value="720">
+      <div class="tide-line">
+        <input aria-label="Heure de la simulation" id="timeSlider" type="range" min="0" max="1439" step="1" value="720">
+        <div role="group" aria-label="Marées du jour" id="tideMarks"></div>
+      </div>
+      <div class="tide-key"><b>BM</b> Basse mer   ·   <b>HM</b> Haute mer</div>
       
     </div>
   </div>
@@ -200,6 +204,7 @@ input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:32px
   </div>
 </div>
 
+<script src="../tides.js?v=3"></script>
 <script src="../assets/leaflet.js"
  integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script>
@@ -490,6 +495,7 @@ function findEvents(model,off,msl){
   return {vals,events};
 }
 
+const renderTides=installTides(slider,timeEl,dateEl,spotEl);
 function fmtHour(h){
   h=(h+24)%24;
   let total=Math.round(h*60);
@@ -498,7 +504,7 @@ function fmtHour(h){
   return String(hh).padStart(2,"0")+":"+String(mm).padStart(2,"0");
 }
 function fmtMinutes(min){
-  min=Math.max(0,Math.min(1435,Math.round(min/5)*5));
+  min=Math.max(0,Math.min(1439,Math.round(min)));
   return String(Math.floor(min/60)).padStart(2,"0")+":"+String(min%60).padStart(2,"0");
 }
 function timeToMinutes(value){
@@ -506,8 +512,8 @@ function timeToMinutes(value){
   return h*60+m;
 }
 function syncSliderFromTime(){
-  const min=Math.max(0,Math.min(1435,timeToMinutes(timeEl.value)));
-  slider.value=Math.round(min/5)*5;
+  const min=Math.max(0,Math.min(1439,timeToMinutes(timeEl.value)));
+  slider.value=Math.round(min);
   sliderTime.textContent=fmtMinutes(Number(slider.value));
 }
 function syncTimeFromSlider(){
@@ -609,7 +615,7 @@ function update(){
     if(upcoming.length){
       $("nextVal").innerHTML=upcoming.map(e=>{
         const c=Number.isFinite(e.coeff)?` (cf ${e.coeff})`:"";
-        return `${e.high?"PM":"BM"} ${fmtHour(e.t)}${c}`;
+        return `${e.high?"HM":"BM"} ${fmtHour(e.t)}${c}`;
       }).join("<br>");
     }else{
       $("nextVal").textContent="Aucune autre aujourd’hui";
@@ -618,7 +624,7 @@ function update(){
     const levelDm=Math.round(level*10);
     renderOverlay(levelDm);
     renderSide();
-    drawChart(ev.vals,q.localHour,msl,ev.events);
+    renderTides(ev.events);drawChart(ev.vals,q.localHour,msl,ev.events);
   },55);
 }
 
@@ -648,7 +654,7 @@ function startPlayback(){
   playBtn.textContent="❚❚ Pause";
   playTimer=setInterval(()=>{
     let v=Number(slider.value)+5;
-    if(v>1435)v=0;
+    if(v>1439)v=0;
     slider.value=v;
     syncTimeFromSlider();
     update();

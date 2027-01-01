@@ -66,7 +66,7 @@
 #calToggleAuthie,#calToggleSomme{left:78px}#calPanelAuthie,#calPanelSomme{left:78px;width:min(330px,calc(100% - 88px))}
 @media(max-width:700px){#calToggleAuthie,#calToggleSomme{left:64px}#calPanelAuthie,#calPanelSomme{left:64px;width:min(310px,calc(100% - 74px))}}
 
-</style><link rel="stylesheet" href="../map.css?v=2"></head>
+</style><link rel="stylesheet" href="../map.css?v=3"></head>
 <body><main>
 <div class="metrics"><div class="card metric"><span>Phase</span><strong id="phaseVal">—</strong></div><div class="card metric"><span>Prochaine marée</span><strong id="nextVal">—</strong></div></div>
 <div id="mainGrid" class="grid"><section class="map-section"><div class="mapwrap" style="position:relative"><div id="map"></div>
@@ -110,10 +110,14 @@
     <div class="map-timeline-overlay">
       <div class="map-overlay-head">
         <div class="overlay-field"><div class="inputwrap"><input aria-label="Date" id="date" type="date"></div></div>
-        <div class="overlay-field"><div class="time-inline"><div class="inputwrap"><input aria-label="Heure de Paris" id="time" type="time" step="300"></div><button id="nowBtn" class="overlay-now" type="button">Maintenant</button></div></div>
+        <div class="overlay-field"><div class="time-inline"><div class="inputwrap"><input aria-label="Heure de Paris" id="time" type="time" step="60"></div><button id="nowBtn" class="overlay-now" type="button">Maintenant</button></div></div>
       </div>
       <div id="sliderTime" class="map-time-readout">—</div>
-      <input aria-label="Heure de la simulation" id="timeSlider" type="range" min="0" max="1435" step="5" value="720">
+      <div class="tide-line">
+        <input aria-label="Heure de la simulation" id="timeSlider" type="range" min="0" max="1439" step="1" value="720">
+        <div role="group" aria-label="Marées du jour" id="tideMarks"></div>
+      </div>
+      <div class="tide-key"><b>BM</b> Basse mer   ·   <b>HM</b> Haute mer</div>
       
     </div>
   </div><div class="charttitle"><strong>Courbe de marée sur 24 h</strong><span id="chartStation">station du spot</span></div><div class="chartwrap"><canvas id="chart" width="760" height="190"></canvas></div></section>
@@ -150,6 +154,7 @@
   </div>
 </div>
 
+<script src="../tides.js?v=3"></script>
 <script src="../assets/leaflet.js" crossorigin=""></script><script>
 const NODATA=-32768;
 const SOMME_W=999,SOMME_H=1004;
@@ -446,6 +451,7 @@ function findEvents(model,off,msl){
   return {vals,events};
 }
 
+const renderTides=installTides(slider,timeEl,dateEl,spotEl);
 function fmtHour(h){
   h=(h+24)%24;
   let total=Math.round(h*60);
@@ -454,7 +460,7 @@ function fmtHour(h){
   return String(hh).padStart(2,"0")+":"+String(mm).padStart(2,"0");
 }
 function fmtMinutes(min){
-  min=Math.max(0,Math.min(1435,Math.round(min/5)*5));
+  min=Math.max(0,Math.min(1439,Math.round(min)));
   return String(Math.floor(min/60)).padStart(2,"0")+":"+String(min%60).padStart(2,"0");
 }
 function timeToMinutes(value){
@@ -462,8 +468,8 @@ function timeToMinutes(value){
   return h*60+m;
 }
 function syncSliderFromTime(){
-  const min=Math.max(0,Math.min(1435,timeToMinutes(timeEl.value)));
-  slider.value=Math.round(min/5)*5;
+  const min=Math.max(0,Math.min(1439,timeToMinutes(timeEl.value)));
+  slider.value=Math.round(min);
   sliderTime.textContent=fmtMinutes(Number(slider.value));
 }
 function syncTimeFromSlider(){
@@ -597,8 +603,8 @@ let updateTimer=0,updateToken=0;function update(){clearTimeout(updateTimer);cons
  const selectedOffset=s.zone==='Authie'?authOff:somOff;
  const model=prepareTide(q.y,q.m,q.d,activeH),der=model.derivative(q.utcHour),ev=findEvents(model,q.off,selectedOffset),coeffs=tideCoefficientsForDay(q.y,q.m,q.d,q.off),events=ev.events.map((e,i)=>({...e,coeff:i<2?coeffs.morning:coeffs.afternoon})),upcoming=events.filter(e=>e.t>q.localHour+1/120).slice(0,2);
  $('phaseVal').textContent=Math.abs(der)<.03?'étale':der>0?'montante':'descendante';
- $('nextVal').innerHTML=upcoming.length?upcoming.map(e=>`${e.high?'PM':'BM'} ${fmtHour(e.t)}${Number.isFinite(e.coeff)?` (cf ${e.coeff})`:''}`).join('<br>'):'Aucune autre aujourd’hui';
- drawChart(ev.vals,q.localHour,selectedOffset,ev.events);
+ $('nextVal').innerHTML=upcoming.length?upcoming.map(e=>`${e.high?'HM':'BM'} ${fmtHour(e.t)}${Number.isFinite(e.coeff)?` (cf ${e.coeff})`:''}`).join('<br>'):'Aucune autre aujourd’hui';
+ renderTides(ev.events);drawChart(ev.vals,q.localHour,selectedOffset,ev.events);
  const [authH,somH]=await Promise.all([ensureStation('BerckSurMer'),ensureStation('CayeuxSurMer')]);if(token!==updateToken)return;
  const authLevel=prepareTide(q.y,q.m,q.d,authH).amplitude(q.utcHour)+authOff;
  const somLevel=prepareTide(q.y,q.m,q.d,somH).amplitude(q.utcHour)+somOff;
@@ -608,8 +614,8 @@ let updateTimer=0,updateToken=0;function update(){clearTimeout(updateTimer);cons
  renderAuthieWater(lastAuthieLevelDm);
  lastSommeLevelDm=Math.round(somLevel*10);
  renderSommeWater(lastSommeLevelDm);
-}catch(e){$('phaseVal').textContent='indisponible';$('nextVal').textContent='Connexion requise pour charger les constantes harmoniques';$('authieLevelVal').textContent='indisponible';$('sommeLevelVal').textContent='indisponible';drawChart([],0,0,[]);console.error(e)}},60)}
-timeEl.addEventListener('input',()=>{syncSliderFromTime();update()});dateEl.addEventListener('input',update);mslAuthieEl.addEventListener('input',update);mslSommeEl.addEventListener('input',update);spotEl.addEventListener('change',()=>{const s=spots[Number(spotEl.value||0)];focusSpot(s);renderSpot();updateCalibrationVisibility();update()});slider.addEventListener('input',()=>{syncTimeFromSlider();update()});let playTimer=null;function stopPlayback(){if(playTimer){clearInterval(playTimer);playTimer=null}if(playBtn)playBtn.textContent='▶ Lecture'}function startPlayback(){if(!playBtn)return;stopPlayback();playBtn.textContent='❚❚ Pause';playTimer=setInterval(()=>{let v=Number(slider.value)+5;if(v>1435)v=0;slider.value=v;syncTimeFromSlider();update()},200)}if(playBtn)playBtn.addEventListener('click',()=>playTimer?stopPlayback():startPlayback());if(nowBtn)nowBtn.addEventListener('click',()=>{stopPlayback();setCurrentLocalDateTime();update()});document.addEventListener('visibilitychange',()=>{if(document.hidden)stopPlayback()});
+}catch(e){$('phaseVal').textContent='indisponible';$('nextVal').textContent='Connexion requise pour charger les constantes harmoniques';$('authieLevelVal').textContent='indisponible';$('sommeLevelVal').textContent='indisponible';renderTides([]);drawChart([],0,0,[]);console.error(e)}},60)}
+timeEl.addEventListener('input',()=>{syncSliderFromTime();update()});dateEl.addEventListener('input',update);mslAuthieEl.addEventListener('input',update);mslSommeEl.addEventListener('input',update);spotEl.addEventListener('change',()=>{const s=spots[Number(spotEl.value||0)];focusSpot(s);renderSpot();updateCalibrationVisibility();update()});slider.addEventListener('input',()=>{syncTimeFromSlider();update()});let playTimer=null;function stopPlayback(){if(playTimer){clearInterval(playTimer);playTimer=null}if(playBtn)playBtn.textContent='▶ Lecture'}function startPlayback(){if(!playBtn)return;stopPlayback();playBtn.textContent='❚❚ Pause';playTimer=setInterval(()=>{let v=Number(slider.value)+5;if(v>1439)v=0;slider.value=v;syncTimeFromSlider();update()},200)}if(playBtn)playBtn.addEventListener('click',()=>playTimer?stopPlayback():startPlayback());if(nowBtn)nowBtn.addEventListener('click',()=>{stopPlayback();setCurrentLocalDateTime();update()});document.addEventListener('visibilitychange',()=>{if(document.hidden)stopPlayback()});
 if(calToggleSomme)calToggleSomme.addEventListener('click',()=>setCalibrationOpen('Somme',calPanelSomme.hasAttribute('hidden')));
 if(calToggleAuthie)calToggleAuthie.addEventListener('click',()=>setCalibrationOpen('Authie',calPanelAuthie.hasAttribute('hidden')));
 function onSommeCalibrationInput(){refreshCalibrationReadout();if(lastSommeLevelDm!==null)renderSommeWater(lastSommeLevelDm)}

@@ -46,3 +46,21 @@ html.focus .legendbox.depth-legend{bottom:42px}
 html:not(.focus) #map{height:clamp(235px,calc(100dvh - 322px),2040px)}
 @media(max-width:779px){html:not(.focus) #map{height:clamp(245px,calc(100dvh - 268px),1600px)}}
 .panel .notice{line-height:1.45}
+
+.tide-line{position:relative;padding-bottom:44px}
+#timeSlider{position:relative;display:block;z-index:1;touch-action:pan-y}
+#tideMarks{position:absolute;inset:0 15px auto;height:40px;pointer-events:none}
+#tideMarks button{position:absolute;top:40px;left:clamp(12px,var(--pos),100% - 12px);transform:translateX(-50%);width:54px;height:44px;padding:0;display:grid;align-content:center;gap:1px;background:white;color:#35383c;border:0;border-radius:7px;cursor:pointer;pointer-events:auto;font:500 13px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;touch-action:manipulation}
+#tideMarks strong{font-weight:750}
+#tideMarks i{position:absolute;top:6px;width:2px;height:28px;transform:translateX(-50%);background:#000;border-radius:2px;pointer-events:none}
+#tideMarks button[aria-pressed=true]{background:#101112;color:#e6ff00}
+#tideMarks button:focus-visible{outline:2px solid #2568d7;outline-offset:1px}
+.tide-key{text-align:center;color:#616977;font-size:12px;margin:6px 0 0}
+html.focus .tide-key{display:none}
+html.focus .map-section{height:100vh;height:100dvh;display:flex;flex-direction:column;gap:0}
+html.focus .mapwrap{flex:1;min-height:120px}
+html.focus #map{height:100%;min-height:0}
+html.focus .panel{width:100%;flex:none;padding-bottom:max(6px,env(safe-area-inset-bottom))}
+html:not(.focus) #map{height:clamp(215px,calc(100dvh - 395px),2040px)}
+@media(max-width:779px){html:not(.focus) #map{height:clamp(215px,calc(100dvh - 338px),1600px)}}
+@media(max-width:420px){.panel .map-overlay-head{grid-template-columns:40% 1fr}.panel .overlay-now{padding-inline:5px}.panel .inputwrap{padding-inline:3px}}
