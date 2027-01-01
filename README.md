@@ -8,9 +8,9 @@ Les simulations ne remplacent ni les tables de marée officielles ni les cartes 
 
 Touche un trait, le sigle ou l’heure pour rejoindre la haute mer (HM) ou la basse mer (BM) à la minute affichée. Le repère sélectionné apparaît en jaune sur fond noir. Fais glisser le curseur pour parcourir la journée librement. Le plein écran conserve le même réglage.
 
-## Mise à jour depuis la V2
+## Mise à jour vers la V4
 
-Dans le dépôt public existant, dépose le contenu décompressé à la racine en conservant les sous-dossiers. Vérifie que le nouveau fichier tides.js est à côté de index.html et que les deux sous-dossiers contiennent leurs pages mises à jour. Aucun changement de configuration de Pages n’est nécessaire.
+Dans le dépôt public existant, dépose le contenu décompressé à la racine en conservant les sous-dossiers. Vérifie que les fichiers water.js et tides.js sont à côté de index.html et que les deux sous-dossiers contiennent leurs pages mises à jour. Aucun changement de configuration de Pages n’est nécessaire.
 
 ## Publication indépendante
 

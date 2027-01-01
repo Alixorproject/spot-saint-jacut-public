@@ -66,7 +66,7 @@
 #calToggleAuthie,#calToggleSomme{left:78px}#calPanelAuthie,#calPanelSomme{left:78px;width:min(330px,calc(100% - 88px))}
 @media(max-width:700px){#calToggleAuthie,#calToggleSomme{left:64px}#calPanelAuthie,#calPanelSomme{left:64px;width:min(310px,calc(100% - 74px))}}
 
-</style><link rel="stylesheet" href="../map.css?v=3"></head>
+</style><link rel="stylesheet" href="../map.css?v=4"></head>
 <body><main>
 <div class="metrics"><div class="card metric"><span>Phase</span><strong id="phaseVal">—</strong></div><div class="card metric"><span>Prochaine marée</span><strong id="nextVal">—</strong></div></div>
 <div id="mainGrid" class="grid"><section class="map-section"><div class="mapwrap" style="position:relative"><div id="map"></div>
@@ -154,8 +154,9 @@
   </div>
 </div>
 
-<script src="../tides.js?v=3"></script>
-<script src="../assets/leaflet.js" crossorigin=""></script><script>
+<script src="../tides.js?v=4"></script>
+<script src="../assets/leaflet.js" crossorigin=""></script>
+<script src="../water.js?v=4"></script><script>
 const NODATA=-32768;
 const SOMME_W=999,SOMME_H=1004;
 const AUTHIE_W=440,AUTHIE_H=715;
@@ -207,11 +208,8 @@ map.fitBounds(mergedBounds,{padding:[8,8]});
 const spotsLayer=L.layerGroup().addTo(map);
 let selectedMarker=null;
 function makeWaterState(w,h,spill,elev,bounds){
- const state={w,h,spill,elev,bounds,canvas:document.createElement('canvas'),displayCanvas:document.createElement('canvas'),overlay:null};
+ const state={w,h,spill,elev,bounds,canvas:document.createElement('canvas'),overlay:null};
  state.canvas.width=w; state.canvas.height=h; state.ctx=state.canvas.getContext('2d');
- state.displayScale=2;
- state.displayCanvas.width=w*state.displayScale; state.displayCanvas.height=h*state.displayScale;
- state.displayCtx=state.displayCanvas.getContext('2d');
  return state;
 }
 const sommeState=makeWaterState(SOMME_W,SOMME_H,sommeSpill,sommeElev,sommeBounds);
@@ -498,80 +496,10 @@ const depthPalette=[
  [31,117,181],  // 2–3 m
  [13,41,88]     // >= 3 m
 ];
-function smoothstep01(v){
-  const t=Math.max(0,Math.min(1,v));
-  return t*t*(3-2*t);
-}
-function renderZoneWater(state,levelDm){
- const s=state,img=s.ctx.createImageData(s.w,s.h),p=img.data;
- for(let y=0;y<s.h;y++){
-   const row=y*s.w;
-   for(let x=0;x<s.w;x++){
-     const i=row+x,j=i*4,spill=s.spill[i],z=s.elev[i];
-     if(spill===NODATA||z===NODATA||spill>levelDm||z>levelDm){p[j+3]=0;continue}
-     const depthDm=Math.max(0,levelDm-z),band=depthDm<10?0:depthDm<20?1:depthDm<30?2:3,c=depthPalette[band];
-     p[j]=c[0];p[j+1]=c[1];p[j+2]=c[2];p[j+3]=153;
-   }
- }
- finalizeWaterOverlay(s,img);
-}
-function finalizeWaterOverlay(s,img){
- s.ctx.putImageData(img,0,0);
- s.displayCtx.clearRect(0,0,s.displayCanvas.width,s.displayCanvas.height);
- s.displayCtx.imageSmoothingEnabled=true;s.displayCtx.imageSmoothingQuality='high';
- s.displayCtx.drawImage(s.canvas,0,0,s.displayCanvas.width,s.displayCanvas.height);
- const url=s.displayCanvas.toDataURL('image/png');
- if(s.overlay)s.overlay.setUrl(url);else s.overlay=L.imageOverlay(url,s.bounds,{opacity:1,interactive:false,className:'water-overlay'}).addTo(map);
-}
-function smooth01(v){const q=Math.max(0,Math.min(1,v));return q*q*(3-2*q)}
 function getSommeCalibration(){return{beachX:Number(beachX?.value||0),beachY:Number(beachY?.value||0),channelX:Number(channelX?.value||0),channelY:Number(channelY?.value||0)}}
 function getAuthieCalibration(){return{beachX:Number(authBeachX?.value||0),beachY:Number(authBeachY?.value||0),bayX:Number(authBayX?.value||0),bayY:Number(authBayY?.value||0)}}
-function renderSommeWater(levelDm){
- const s=sommeState,img=s.ctx.createImageData(s.w,s.h),p=img.data,cfg=getSommeCalibration();
- const metersPerPixel=20; // raster de calibration rééchantillonné à ~20 m/pixel depuis le GeoTIFF 5 m
- for(let y=0;y<s.h;y++){
-   const row=y*s.w;
-   for(let x=0;x<s.w;x++){
-     const xn=x/Math.max(1,s.w-1);
-     // Ouest = plage Manche ; Est = chenal. Transition volontairement large et douce.
-     const channelW=smooth01((xn-0.40)/0.22),beachW=1-channelW;
-     const shiftXM=cfg.beachX*beachW+cfg.channelX*channelW;
-     const shiftYM=cfg.beachY*beachW+cfg.channelY*channelW;
-     const dx=Math.round(shiftXM/metersPerPixel);
-     const dy=Math.round(-shiftYM/metersPerPixel); // nord = pixels vers le haut
-     const sx=x-dx,sy=y-dy,j=(row+x)*4;
-     if(sx<0||sx>=s.w||sy<0||sy>=s.h){p[j+3]=0;continue}
-     const i=sy*s.w+sx,spill=s.spill[i],z=s.elev[i];
-     if(spill===NODATA||z===NODATA||spill>levelDm||z>levelDm){p[j+3]=0;continue}
-     const depthDm=Math.max(0,levelDm-z),band=depthDm<10?0:depthDm<20?1:depthDm<30?2:3,c=depthPalette[band];
-     p[j]=c[0];p[j+1]=c[1];p[j+2]=c[2];p[j+3]=153;
-   }
- }
- finalizeWaterOverlay(s,img);
-}
-function renderAuthieWater(levelDm){
- const s=authieState,img=s.ctx.createImageData(s.w,s.h),p=img.data,cfg=getAuthieCalibration();
- const metersPerPixel=20;
- for(let y=0;y<s.h;y++){
-   const row=y*s.w;
-   for(let x=0;x<s.w;x++){
-     const xn=x/Math.max(1,s.w-1);
-     // Ouest = plage Manche ; Est = baie intérieure. Transition douce pour le calage local.
-     const bayW=smooth01((xn-0.324)/0.20),beachW=1-bayW; // séparation plage/chenal décalée d'environ 1200 m vers l'ouest
-     const shiftXM=cfg.beachX*beachW+cfg.bayX*bayW;
-     const shiftYM=cfg.beachY*beachW+cfg.bayY*bayW;
-     const dx=Math.round(shiftXM/metersPerPixel);
-     const dy=Math.round(-shiftYM/metersPerPixel);
-     const sx=x-dx,sy=y-dy,j=(row+x)*4;
-     if(sx<0||sx>=s.w||sy<0||sy>=s.h){p[j+3]=0;continue}
-     const i=sy*s.w+sx,spill=s.spill[i],z=s.elev[i];
-     if(spill===NODATA||z===NODATA||spill>levelDm||z>levelDm){p[j+3]=0;continue}
-     const depthDm=Math.max(0,levelDm-z),band=depthDm<10?0:depthDm<20?1:depthDm<30?2:3,c=depthPalette[band];
-     p[j]=c[0];p[j+1]=c[1];p[j+2]=c[2];p[j+3]=153;
-   }
- }
- finalizeWaterOverlay(s,img);
-}
+function renderSommeWater(level){paintWater(sommeState,level,getSommeCalibration())}
+function renderAuthieWater(level){paintWater(authieState,level,getAuthieCalibration())}
 let lastSommeLevelDm=null,lastAuthieLevelDm=null;
 function refreshCalibrationReadout(){
  const cfg=getSommeCalibration();
@@ -598,23 +526,23 @@ function updateCalibrationVisibility(){
 
 function drawChart(vals,currentHour,msl,events){const w=chart.width,h=chart.height,pad={l:42,r:12,t:12,b:26};cctx.clearRect(0,0,w,h);cctx.fillStyle='#fff';cctx.fillRect(0,0,w,h);if(!vals||!vals.length)return;const ys=vals.map(v=>v[1]+msl),ymin=Math.min(...ys)-.3,ymax=Math.max(...ys)+.3;cctx.strokeStyle='#cfd6dd';cctx.lineWidth=1;cctx.beginPath();for(let hr=0;hr<=24;hr+=6){const x=pad.l+(w-pad.l-pad.r)*hr/24;cctx.moveTo(x,pad.t);cctx.lineTo(x,h-pad.b)}cctx.stroke();cctx.fillStyle='#222';cctx.font='11px sans-serif';for(let hr=0;hr<=24;hr+=6){const x=pad.l+(w-pad.l-pad.r)*hr/24;cctx.fillText(String(hr).padStart(2,'0')+'h',x-8,h-8)}cctx.strokeStyle=col.accent;cctx.lineWidth=2;cctx.beginPath();vals.forEach((v,i)=>{const x=pad.l+(w-pad.l-pad.r)*v[0]/24,y=pad.t+(h-pad.t-pad.b)*(1-(v[1]+msl-ymin)/(ymax-ymin));i?cctx.lineTo(x,y):cctx.moveTo(x,y)});cctx.stroke();cctx.fillStyle='#555';for(const e of events){const x=pad.l+(w-pad.l-pad.r)*e.t/24,y=pad.t+(h-pad.t-pad.b)*(1-(e.z-ymin)/(ymax-ymin));cctx.beginPath();cctx.arc(x,y,3,0,Math.PI*2);cctx.fill()}const cx=pad.l+(w-pad.l-pad.r)*currentHour/24;cctx.strokeStyle=col.pin;cctx.lineWidth=1.5;cctx.beginPath();cctx.moveTo(cx,pad.t);cctx.lineTo(cx,h-pad.b);cctx.stroke()}
 function renderSpot(){const i=Number(spotEl.value),s=spots[i];if(selectedMarker)selectedMarker.setStyle({radius:6,weight:1.5,color:'#fff',fillColor:col.pin});selectedMarker=s._marker;selectedMarker.setStyle({radius:9,weight:2.5,color:'#000',fillColor:col.pin});$('spotResult').innerHTML=`<div class="muted spot-reference">Marée de référence : ${s.stationLabel}</div>`;$('chartStation').textContent=s.stationLabel}
-let updateTimer=0,updateToken=0;function update(){clearTimeout(updateTimer);const token=++updateToken;updateTimer=setTimeout(async()=>{if(!dateEl.value||!timeEl.value)return;const q=parseSelection(),s=spots[Number(spotEl.value)],authOff=parseFloat(mslAuthieEl.value)||0,somOff=parseFloat(mslSommeEl.value)||0;$('phaseVal').textContent='chargement…';$('nextVal').textContent='chargement…';try{
- const activeH=await ensureStation(s.station);if(token!==updateToken)return;
+function refreshMap(){if(!dateEl.value||!timeEl.value)return;const q=parseSelection(),s=spots[Number(spotEl.value)],authOff=parseFloat(mslAuthieEl.value)||0,somOff=parseFloat(mslSommeEl.value)||0;try{
+ const activeH=stationData[s.station];
  const selectedOffset=s.zone==='Authie'?authOff:somOff;
- const model=prepareTide(q.y,q.m,q.d,activeH),der=model.derivative(q.utcHour),ev=findEvents(model,q.off,selectedOffset),coeffs=tideCoefficientsForDay(q.y,q.m,q.d,q.off),events=ev.events.map((e,i)=>({...e,coeff:i<2?coeffs.morning:coeffs.afternoon})),upcoming=events.filter(e=>e.t>q.localHour+1/120).slice(0,2);
+ const model=modelFor(q,activeH),der=model.derivative(q.utcHour),{ev,coeffs}=dailyTides(q,model,selectedOffset),events=ev.events.map((e,i)=>({...e,coeff:i<2?coeffs.morning:coeffs.afternoon})),upcoming=events.filter(e=>e.t>q.localHour+1/120).slice(0,2);
  $('phaseVal').textContent=Math.abs(der)<.03?'étale':der>0?'montante':'descendante';
  $('nextVal').innerHTML=upcoming.length?upcoming.map(e=>`${e.high?'HM':'BM'} ${fmtHour(e.t)}${Number.isFinite(e.coeff)?` (cf ${e.coeff})`:''}`).join('<br>'):'Aucune autre aujourd’hui';
  renderTides(ev.events);drawChart(ev.vals,q.localHour,selectedOffset,ev.events);
- const [authH,somH]=await Promise.all([ensureStation('BerckSurMer'),ensureStation('CayeuxSurMer')]);if(token!==updateToken)return;
- const authLevel=prepareTide(q.y,q.m,q.d,authH).amplitude(q.utcHour)+authOff;
- const somLevel=prepareTide(q.y,q.m,q.d,somH).amplitude(q.utcHour)+somOff;
+ const [authH,somH]=[stationData.BerckSurMer,stationData.CayeuxSurMer];
+ const authLevel=modelFor(q,authH).amplitude(q.utcHour)+authOff;
+ const somLevel=modelFor(q,somH).amplitude(q.utcHour)+somOff;
  $('authieLevelVal').textContent=authLevel.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' m';
  $('sommeLevelVal').textContent=somLevel.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' m';
  lastAuthieLevelDm=Math.round(authLevel*10);
  renderAuthieWater(lastAuthieLevelDm);
  lastSommeLevelDm=Math.round(somLevel*10);
  renderSommeWater(lastSommeLevelDm);
-}catch(e){$('phaseVal').textContent='indisponible';$('nextVal').textContent='Connexion requise pour charger les constantes harmoniques';$('authieLevelVal').textContent='indisponible';$('sommeLevelVal').textContent='indisponible';renderTides([]);drawChart([],0,0,[]);console.error(e)}},60)}
+}catch(e){$('phaseVal').textContent='indisponible';$('nextVal').textContent='Connexion requise pour charger les constantes harmoniques';$('authieLevelVal').textContent='indisponible';$('sommeLevelVal').textContent='indisponible';renderTides([]);drawChart([],0,0,[]);console.error(e)}}
 timeEl.addEventListener('input',()=>{syncSliderFromTime();update()});dateEl.addEventListener('input',update);mslAuthieEl.addEventListener('input',update);mslSommeEl.addEventListener('input',update);spotEl.addEventListener('change',()=>{const s=spots[Number(spotEl.value||0)];focusSpot(s);renderSpot();updateCalibrationVisibility();update()});slider.addEventListener('input',()=>{syncTimeFromSlider();update()});let playTimer=null;function stopPlayback(){if(playTimer){clearInterval(playTimer);playTimer=null}if(playBtn)playBtn.textContent='▶ Lecture'}function startPlayback(){if(!playBtn)return;stopPlayback();playBtn.textContent='❚❚ Pause';playTimer=setInterval(()=>{let v=Number(slider.value)+5;if(v>1439)v=0;slider.value=v;syncTimeFromSlider();update()},200)}if(playBtn)playBtn.addEventListener('click',()=>playTimer?stopPlayback():startPlayback());if(nowBtn)nowBtn.addEventListener('click',()=>{stopPlayback();setCurrentLocalDateTime();update()});document.addEventListener('visibilitychange',()=>{if(document.hidden)stopPlayback()});
 if(calToggleSomme)calToggleSomme.addEventListener('click',()=>setCalibrationOpen('Somme',calPanelSomme.hasAttribute('hidden')));
 if(calToggleAuthie)calToggleAuthie.addEventListener('click',()=>setCalibrationOpen('Authie',calPanelAuthie.hasAttribute('hidden')));

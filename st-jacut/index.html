@@ -138,7 +138,7 @@ input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:32px
 @media(max-width:700px){input[type=range]::-webkit-slider-thumb{width:26px;height:26px;margin-top:-9px}input[type=range]::-moz-range-thumb{width:26px;height:26px}.metric{padding:8px 9px}.spot-card{padding:9px 10px}.map-timeline-overlay{width:calc(100% - 16px);bottom:6px}.map-overlay-head{grid-template-columns:1fr 1fr;gap:5px}.map-timeline-overlay .inputwrap{padding:3px 6px}.map-timeline-overlay input[type=date],.map-timeline-overlay input[type=time]{font-size:11px}.overlay-now{padding:3px 8px;font-size:11px}.legendbox.depth-legend{bottom:82px;max-width:102px;padding:5px 6px}.depth-title{font-size:9px}.depth-key{font-size:8px}.depth-key span{width:10px;height:7px;flex-basis:10px}}
 
 </style>
-<link rel="stylesheet" href="../map.css?v=3"></head>
+<link rel="stylesheet" href="../map.css?v=4"></head>
 <body><main>
 <div class="metrics">
   <div class="card metric"><span>Phase</span><strong id="phaseVal">—</strong></div>
@@ -204,9 +204,10 @@ input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:32px
   </div>
 </div>
 
-<script src="../tides.js?v=3"></script>
+<script src="../tides.js?v=4"></script>
 <script src="../assets/leaflet.js"
  integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="../water.js?v=4"></script>
 <script>
 const W=3513, H=3152, CELL=5.000000, NODATA=-32768;
 const OUT_W=1400, OUT_H=1273;
@@ -281,7 +282,7 @@ map.setView([48.5993,-2.1860], map.getZoom()+Math.log2(1.20));
 
 const spotsLayer=L.layerGroup().addTo(map);
 let selectedMarker=null;
-let imageOverlay=null;
+
 const offCanvas=document.createElement('canvas'); offCanvas.width=OUT_W; offCanvas.height=OUT_H;
 const offCtx=offCanvas.getContext('2d');
 
@@ -538,24 +539,8 @@ const depthPalette=[
   [13,41,88]     // >= 3 m
 ];
 
-function renderOverlay(levelDm){
-  const img=offCtx.createImageData(OUT_W,OUT_H),p=img.data;
-  for(let i=0;i<geoSpill.length;i++){
-    const spill=geoSpill[i],z=geoElev[i],j=i*4;
-    if(spill===NODATA || spill>levelDm || z===NODATA || z>levelDm){
-      p[j+3]=0;
-      continue;
-    }
-    const depthDm=Math.max(0,levelDm-z);
-    const band=depthDm<10?0:depthDm<20?1:depthDm<30?2:3;
-    const c=depthPalette[band];
-    p[j]=c[0]; p[j+1]=c[1]; p[j+2]=c[2]; p[j+3]=153;
-  }
-  offCtx.putImageData(img,0,0);
-  const url=offCanvas.toDataURL("image/png");
-  if(imageOverlay)imageOverlay.setUrl(url);
-  else imageOverlay=L.imageOverlay(url,overlayBounds,{opacity:1,interactive:false,className:'water-overlay'}).addTo(map);
-}
+const coast={w:OUT_W,h:OUT_H,canvas:offCanvas,ctx:offCtx,spill:geoSpill,elev:geoElev,bounds:overlayBounds};
+function renderOverlay(levelDm){paintWater(coast,levelDm)}
 
 function drawChart(vals,currentHour,msl,events){
   const w=chart.width,h=chart.height,pad={l:42,r:12,t:12,b:26};
@@ -591,20 +576,17 @@ function drawChart(vals,currentHour,msl,events){
 
 function renderSide(){
   const s=spots[Number(spotEl.value||0)];
+  if(selectedMarker===s._marker)return;
   if(selectedMarker)selectedMarker.setStyle({radius:6,weight:1.5,color:"#ffffff",fillColor:col.pin});
   selectedMarker=s._marker;
   selectedMarker.setStyle({radius:9,weight:2.5,color:"#000000",fillColor:col.pin});
 }
 
-let updateTimer;
-function update(){
-  clearTimeout(updateTimer);
-  updateTimer=setTimeout(()=>{
+function refreshMap(){
     if(!dateEl.value || !timeEl.value)return;
-    const q=parseSelection(),model=prepareTide(q.y,q.m,q.d),msl=parseFloat(mslEl.value)||0;
+    const q=parseSelection(),model=modelFor(q),msl=parseFloat(mslEl.value)||0;
     const anom=model.amplitude(q.utcHour),level=anom+msl,der=model.derivative(q.utcHour);
-    const ev=findEvents(model,q.off,msl);
-    const coeffs=tideCoefficientsForDay(q.y,q.m,q.d,q.off);
+    const {ev,coeffs}=dailyTides(q,model,msl);
     const eventsWithCoeff=ev.events.map((e,i)=>({...e,coeff:i<2?coeffs.morning:coeffs.afternoon}));
     const upcoming=eventsWithCoeff.filter(e=>e.t>q.localHour+1/120).slice(0,2);
 
@@ -625,7 +607,7 @@ function update(){
     renderOverlay(levelDm);
     renderSide();
     renderTides(ev.events);drawChart(ev.vals,q.localHour,msl,ev.events);
-  },55);
+
 }
 
 // Synchronisation date / heure / curseur
