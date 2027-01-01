@@ -4,11 +4,15 @@ body{background:white;color:var(--ink);font:14px -apple-system,BlinkMacSystemFon
 button,a,input,select,textarea{font:inherit;color:inherit;background:white;border:1px solid #dce0e4;border-radius:7px;padding:10px 13px}
 .mast a{padding:0;border:none}
 button,a{font-weight:550;cursor:pointer}
-button:hover,a:hover,nav button.active{background:#f5f6f7;color:#2469a1}
+button:hover,a:hover{background:#f5f6f7;color:#2469a1}
 
 :focus-visible{outline:2px solid #3777ad;outline-offset:2px}
 :root{--fluo:#e6ff00}
 .mast a:last-child{text-decoration:underline;text-decoration-color:var(--fluo);text-decoration-thickness:4px;text-underline-offset:5px}
 body>header>div{justify-content:center}
-body nav button.active{color:var(--ink);border-color:var(--fluo);border-width:3px}
+nav.zones{display:grid;grid-template-columns:1fr 1.1fr 1.24fr;gap:clamp(3px,1.3vw,10px);width:min(100%,540px);margin:0 auto;padding:6px 0}
+.zones .zone{display:grid;justify-items:center;align-content:center;gap:3px;min-width:0;padding:6px 0;border:1px solid transparent;border-radius:7px;background:white;color:#535862;font-size:clamp(10.5px,3.05vw,13px);line-height:1.25;white-space:nowrap;font-weight:550}
+.zones svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linejoin:round}
+@media(hover:hover){.zones .zone:hover{background:#f5f6f7}}
+.zones .zone.active{color:var(--fluo);background:#101112;border-color:#101112;font-weight:650}
 @media(max-width:370px){.mast .wrap{gap:7px;padding:0 9px}header>div{padding:0 8px}}

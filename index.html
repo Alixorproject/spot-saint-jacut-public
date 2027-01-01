@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <title>TNT Kiteboards · SPOT Saint-Jacut</title>
-<link rel="stylesheet" href="ui.css">
+<link rel="stylesheet" href="ui.css?v=2">
 <style>
 body{height:100vh;height:100dvh;display:flex;flex-direction:column;margin:0;overflow:hidden}
 iframe{flex:1;min-height:0;border:0;width:100%}
@@ -19,12 +19,12 @@ iframe{flex:1;min-height:0;border:0;width:100%}
 .brand svg{width:26px;height:26px}
 .brand img{width:154px}
 header>div{justify-content:space-between}
-nav{gap:22px}
-nav button{background:none;border:0;border-bottom:2px solid transparent;padding:16px 0 14px;border-radius:0;color:#626974}
-nav .active{color:#2469a1;border-color:currentColor}
+
+
+
 @media(max-width:720px){
 .wrap{height:48px;gap:10px}.brand img{width:clamp(112px,36vw,147px)}.brand svg{width:21px}.mast a{font-size:12px}
-header>div{display:block}nav{justify-content:space-between;gap:4px}nav button{font-size:clamp(12px,3.55vw,14px);padding:11px 1px}
+header>div{display:block}nav{justify-content:space-between;gap:4px}
 }
 
 #expand{position:fixed;left:8px;top:calc(var(--map-top,160px) + 82px);z-index:5;background:white;color:#101112;box-shadow:0 1px 5px #0002;border:1px solid #aaa;padding:8px 10px;font-size:12px}
@@ -41,9 +41,9 @@ body.focus #expand{top:82px;background:#101112;color:#e6ff00}
 <a href="https://www.tntkiteboards.com/fr/#planches" target="_blank" rel="noopener">Nos planches ↗</a>
 </div></div>
 <header><div><nav class="zones" aria-label="Choix de la zone">
-      <button class="zone active" type="button" data-zone="st-jacut">Saint-Jacut</button>
-      <button class="zone" type="button" data-zone="authie">Baie d’Authie</button>
-      <button class="zone" type="button" data-zone="somme">Baie de Somme</button>
+      <button class="zone active" type="button" data-zone="st-jacut"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13Z"/><circle cx="12" cy="9" r="3"/></svg>Saint-Jacut</button>
+      <button class="zone" type="button" data-zone="authie"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13Z"/><circle cx="12" cy="9" r="3"/></svg>Baie d’Authie</button>
+      <button class="zone" type="button" data-zone="somme"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13Z"/><circle cx="12" cy="9" r="3"/></svg>Baie de Somme</button>
     </nav>
 
   </div>
@@ -56,9 +56,9 @@ body.focus #expand{top:82px;background:#101112;color:#e6ff00}
 const viewer=document.getElementById('viewer');
 const buttons=[...document.querySelectorAll('[data-zone]')];
 const sources={
-  'st-jacut':'st-jacut/index.html',
-  'authie':'authie-somme/index.html?zone=authie',
-  'somme':'authie-somme/index.html?zone=somme'
+  'st-jacut':'st-jacut/index.html?v=2',
+  'authie':'authie-somme/index.html?v=2&zone=authie',
+  'somme':'authie-somme/index.html?v=2&zone=somme'
 };
 
 function openZone(zone,updateHash=true){
