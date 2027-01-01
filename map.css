@@ -1,0 +1,48 @@
+:root{color-scheme:light;--text:#181a1d;--bg:white;--card:white;--border:#e1e4e9;--muted:#646b75;--accent:#2568d7;--pin:#1772ef}
+main{padding:5px 0 12px;max-width:none}
+#mainGrid,.map-section{display:block;margin:0}
+.mapwrap{border-radius:0;border-inline:none}
+#map{height:75vh;height:clamp(190px,calc(100dvh - 188px),2040px);min-height:0}
+.legendbox.depth-legend{bottom:18px}
+.panel .map-timeline-overlay{position:static;transform:none;width:100%;margin:0;padding:0}
+.panel .spot-card{border:0;padding:4px 0;margin:0}
+.spot-card label,.tech-bottom,.cal-toggle,.cal-panel{display:none!important}
+.spot-card select#spot{font-size:19px;padding:4px 0;width:100%;border:0;background:white;font-weight:600}
+.panel #spotResult{margin:2px 0 0!important;font-size:12px}
+main>.metrics{margin:0 auto 5px;padding:0 14px;max-width:1160px;grid-template-columns:1fr 1.4fr;align-items:start}
+.metric.card{padding:4px 0;border:none}
+.metric.card strong{font-size:14px;line-height:1.3}
+.panel .chartwrap{border:none}
+.panel .charttitle{margin:6px 0}
+canvas#chart{width:100%;height:78px}
+.notice{font-size:12px;color:#616977;text-align:center;padding:5px}
+.panel input[type=range]{cursor:pointer}
+
+.panel{max-width:960px;margin:auto;padding:0 14px}
+.panel .field-inline{display:block}
+.panel .field-inline select{width:100%}
+#timeSlider{height:36px;margin:0;accent-color:#000}
+#timeSlider::-webkit-slider-runnable-track{background:#e6ff00;height:8px;border-radius:8px}
+#timeSlider::-webkit-slider-thumb{background:#000;border:0;box-shadow:none;width:26px;height:26px;margin-top:-9px;border-radius:50%}
+#timeSlider::-moz-range-track{background:#e6ff00;height:8px;border:0;border-radius:8px}
+#timeSlider::-moz-range-progress{background:#e6ff00;height:8px}
+#timeSlider::-moz-range-thumb{background:#000;border:0;box-shadow:none;width:26px;height:26px;border-radius:50%}
+#timeSlider:focus-visible{outline:2px solid #2568d7;outline-offset:1px}
+@media(min-width:780px){
+.panel{display:grid;grid-template-columns:1fr 1fr;column-gap:24px;align-items:center}
+.panel .spot-card,.panel .map-timeline-overlay{grid-column:1}
+.panel .chartwrap{grid-column:2;grid-row:1/3}
+.panel .charttitle{display:none}
+.panel .notice{grid-column:1/-1}
+canvas#chart{height:112px}
+#map{height:clamp(190px,calc(100dvh - 205px),2940px)}
+}
+html.focus main{padding:0}
+html.focus #map{height:calc(100dvh - 91px);min-height:130px}
+html.focus main>.metrics,html.focus .panel>:not(.map-timeline-overlay){display:none}
+html.focus .panel{display:block;padding:6px 14px}
+html.focus .legendbox.depth-legend{bottom:42px}
+
+html:not(.focus) #map{height:clamp(235px,calc(100dvh - 322px),2040px)}
+@media(max-width:779px){html:not(.focus) #map{height:clamp(245px,calc(100dvh - 268px),1600px)}}
+.panel .notice{line-height:1.45}
